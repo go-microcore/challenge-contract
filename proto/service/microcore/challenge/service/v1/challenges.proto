@@ -1,0 +1,197 @@
+syntax = "proto3";
+
+package microcore.challenge.service.v1;
+option go_package = "go.microcore.dev/challenge-contract/gen/microcore/challenge/service/v1;challengeservicev1";
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/struct.proto";
+import "google/rpc/status.proto"; 
+import "google/rpc/error_details.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "gnostic/openapi/v3/annotations.proto";
+import "microcore/controller/common/v1/annotations.proto";
+import "microcore/auth/common/v1/annotations.proto";
+
+service ChallengesService {
+  option (microcore.controller.common.v1.namespace) = "Challenges";
+  option (microcore.controller.common.v1.http_routing_prefix) = "/challenge/v1/challenges";
+
+  rpc CreateChallenge (CreateChallengeRequest) returns (CreateChallengeResponse) {
+    option (microcore.controller.common.v1.resource) = "Challenge";
+    option (microcore.controller.common.v1.action) = "Create";
+
+    option (microcore.auth.common.v1.policy) = {
+      access: POLICY_ACCESS_PROTECTED,
+      require_mfa: POLICY_REQUIRE_MFA_YES,
+      token_type: POLICY_TOKEN_TYPE_ANY,
+    };
+
+    option (google.api.http) = {
+      post: "/challenge/v1/challenges/create"
+      body: "*"
+    };
+
+    option (gnostic.openapi.v3.operation) = {
+      summary: "Create new challenge"
+    };
+  }
+
+  rpc ResendChallenge (ResendChallengeRequest) returns (google.protobuf.Empty) {
+    option (microcore.controller.common.v1.resource) = "Challenge";
+    option (microcore.controller.common.v1.action) = "Resend";
+
+    option (microcore.auth.common.v1.policy) = {
+      access: POLICY_ACCESS_PUBLIC
+    };
+
+    option (google.api.http) = {
+      post: "/challenge/v1/challenges/{id}/resend"
+    };
+
+    option (gnostic.openapi.v3.operation) = {
+      summary: "Resend code"
+      security: {}
+    };
+  }
+
+  rpc VerifyChallenge (VerifyChallengeRequest) returns (google.protobuf.Empty) {
+    option (microcore.controller.common.v1.resource) = "Challenge";
+    option (microcore.controller.common.v1.action) = "Verify";
+
+    option (microcore.auth.common.v1.policy) = {
+      access: POLICY_ACCESS_PUBLIC
+    };
+
+    option (google.api.http) = {
+      post: "/challenge/v1/challenges/{id}/verify"
+      body: "data"
+    };
+
+    option (gnostic.openapi.v3.operation) = {
+      summary: "Verify challenge"
+      security: {}
+    };
+  }
+
+  rpc ConsumeChallenge (ConsumeChallengeRequest) returns (ConsumeChallengeResponse) {
+    option (microcore.controller.common.v1.resource) = "Challenge";
+    option (microcore.controller.common.v1.action) = "Consume";
+
+    option (microcore.auth.common.v1.policy) = {
+      access: POLICY_ACCESS_PROTECTED,
+      require_mfa: POLICY_REQUIRE_MFA_YES,
+      token_type: POLICY_TOKEN_TYPE_ANY,
+    };
+
+    option (google.api.http) = {
+      post: "/challenge/v1/challenges/{id}/consume"
+    };
+    
+    option (gnostic.openapi.v3.operation) = {
+      summary: "Consume challenge"
+    };
+  }
+}
+
+// Requests
+
+message CreateChallengeRequest {
+  message Notification {
+    message Destinations {
+      message Email {
+        string to_email = 1
+          [(google.api.field_behavior) = REQUIRED];
+      }
+
+      message Telegram {
+        int64 chat_id = 1
+          [(google.api.field_behavior) = REQUIRED];
+      }
+
+      Email email = 1;
+      Telegram telegram = 2;
+    }
+
+    string template_id = 1
+      [(google.api.field_behavior) = REQUIRED];
+    
+    google.protobuf.Struct variables = 2
+      [(google.api.field_behavior) = REQUIRED];
+
+    Destinations destinations = 3
+      [(google.api.field_behavior) = REQUIRED];
+  }
+
+  message Ttl {
+    google.protobuf.Duration challenge = 1
+      [(google.api.field_behavior) = REQUIRED];
+
+    google.protobuf.Duration confirmed = 2
+      [(google.api.field_behavior) = REQUIRED];
+  }
+
+  message MaxAttempts {
+    uint32 verify = 1
+      [(google.api.field_behavior) = REQUIRED];
+
+    uint32 resend = 2
+      [(google.api.field_behavior) = REQUIRED];
+  }
+
+  string action = 1
+    [(google.api.field_behavior) = REQUIRED];
+
+  string resource = 2
+    [(google.api.field_behavior) = REQUIRED];
+
+  bytes payload = 3
+    [(google.api.field_behavior) = REQUIRED];
+
+  Notification notification = 4
+    [(google.api.field_behavior) = REQUIRED];
+
+  Ttl ttl = 5
+    [(google.api.field_behavior) = REQUIRED];
+
+  MaxAttempts max_attempts = 6
+    [(google.api.field_behavior) = REQUIRED];
+
+  bool idempotency = 7
+    [(google.api.field_behavior) = REQUIRED];
+}
+
+message ResendChallengeRequest {
+  string id = 1
+    [(google.api.field_behavior) = REQUIRED];
+}
+
+message VerifyChallengeRequest {
+  message Data {
+    uint32 code = 1
+      [(google.api.field_behavior) = REQUIRED];
+  }
+
+  string id = 1
+    [(google.api.field_behavior) = REQUIRED];
+
+  Data data = 2 
+    [(google.api.field_behavior) = REQUIRED];
+}
+
+message ConsumeChallengeRequest {
+  string id = 1
+    [(google.api.field_behavior) = REQUIRED];
+}
+
+// Responses
+
+message CreateChallengeResponse {
+  string id = 1;
+}
+
+message ConsumeChallengeResponse {
+  string action = 1;
+  bytes payload = 2;
+}

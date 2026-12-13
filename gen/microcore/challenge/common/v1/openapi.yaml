@@ -1,0 +1,261 @@
+# Generated with protoc-gen-openapi
+# https://github.com/google/gnostic/tree/master/cmd/protoc-gen-openapi
+
+openapi: 3.0.3
+info:
+    title: Microcore Challenge Service
+    description: Challenge service for the Microcore platform. Provides short-lived, action-bound verification challenges for email confirmation, MFA, secure account changes, and other intent-sensitive workflows. Challenges are tied to a specific user, action, resource, or intent and become valid only after successful verification, providing a reliable and auditable control layer for security-sensitive operations.
+    contact:
+        name: Microcore
+        url: https://microcore.dev
+        email: root@microcore.dev
+    version: 1.0.0
+servers:
+    - url: http://localhost:11100
+      description: Local development server
+paths:
+    /challenge/v1/challenges/create:
+        post:
+            tags:
+                - ChallengesService
+            summary: Create new challenge
+            operationId: ChallengesService_CreateChallenge
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/CreateChallengeRequest'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/CreateChallengeResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /challenge/v1/challenges/{id}/consume:
+        post:
+            tags:
+                - ChallengesService
+            summary: Consume challenge
+            operationId: ChallengesService_ConsumeChallenge
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/ConsumeChallengeResponse'
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+    /challenge/v1/challenges/{id}/resend:
+        post:
+            tags:
+                - ChallengesService
+            summary: Resend code
+            operationId: ChallengesService_ResendChallenge
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+            security:
+                - {}
+    /challenge/v1/challenges/{id}/verify:
+        post:
+            tags:
+                - ChallengesService
+            summary: Verify challenge
+            operationId: ChallengesService_VerifyChallenge
+            parameters:
+                - name: id
+                  in: path
+                  required: true
+                  schema:
+                    type: string
+            requestBody:
+                content:
+                    application/json:
+                        schema:
+                            $ref: '#/components/schemas/VerifyChallengeRequest_Data'
+                required: true
+            responses:
+                "200":
+                    description: OK
+                    content: {}
+                default:
+                    description: Default error response
+                    content:
+                        application/json:
+                            schema:
+                                $ref: '#/components/schemas/Status'
+            security:
+                - {}
+components:
+    schemas:
+        ConsumeChallengeResponse:
+            type: object
+            properties:
+                action:
+                    type: string
+                payload:
+                    type: string
+                    format: bytes
+        CreateChallengeRequest:
+            required:
+                - action
+                - resource
+                - payload
+                - notification
+                - ttl
+                - maxAttempts
+                - idempotency
+            type: object
+            properties:
+                action:
+                    type: string
+                resource:
+                    type: string
+                payload:
+                    type: string
+                    format: bytes
+                notification:
+                    $ref: '#/components/schemas/CreateChallengeRequest_Notification'
+                ttl:
+                    $ref: '#/components/schemas/CreateChallengeRequest_Ttl'
+                maxAttempts:
+                    $ref: '#/components/schemas/CreateChallengeRequest_MaxAttempts'
+                idempotency:
+                    type: boolean
+        CreateChallengeRequest_MaxAttempts:
+            required:
+                - verify
+                - resend
+            type: object
+            properties:
+                verify:
+                    type: integer
+                    format: uint32
+                resend:
+                    type: integer
+                    format: uint32
+        CreateChallengeRequest_Notification:
+            required:
+                - templateId
+                - variables
+                - destinations
+            type: object
+            properties:
+                templateId:
+                    type: string
+                variables:
+                    type: object
+                destinations:
+                    $ref: '#/components/schemas/Notification_Destinations'
+        CreateChallengeRequest_Ttl:
+            required:
+                - challenge
+                - confirmed
+            type: object
+            properties:
+                challenge:
+                    pattern: ^-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,9})?s$
+                    type: string
+                confirmed:
+                    pattern: ^-?(?:0|[1-9][0-9]{0,11})(?:\.[0-9]{1,9})?s$
+                    type: string
+        CreateChallengeResponse:
+            type: object
+            properties:
+                id:
+                    type: string
+        Destinations_Email:
+            required:
+                - toEmail
+            type: object
+            properties:
+                toEmail:
+                    type: string
+        Destinations_Telegram:
+            required:
+                - chatId
+            type: object
+            properties:
+                chatId:
+                    type: string
+        GoogleProtobufAny:
+            type: object
+            properties:
+                '@type':
+                    type: string
+                    description: The type of the serialized message.
+            additionalProperties: true
+            description: Contains an arbitrary serialized message along with a @type that describes the type of the serialized message.
+        Notification_Destinations:
+            type: object
+            properties:
+                email:
+                    $ref: '#/components/schemas/Destinations_Email'
+                telegram:
+                    $ref: '#/components/schemas/Destinations_Telegram'
+        Status:
+            type: object
+            properties:
+                code:
+                    type: integer
+                    description: The status code, which should be an enum value of [google.rpc.Code][google.rpc.Code].
+                    format: int32
+                message:
+                    type: string
+                    description: A developer-facing error message, which should be in English. Any user-facing error message should be localized and sent in the [google.rpc.Status.details][google.rpc.Status.details] field, or localized by the client.
+                details:
+                    type: array
+                    items:
+                        $ref: '#/components/schemas/GoogleProtobufAny'
+                    description: A list of messages that carry the error details.  There is a common set of message types for APIs to use.
+            description: 'The `Status` type defines a logical error model that is suitable for different programming environments, including REST APIs and RPC APIs. It is used by [gRPC](https://github.com/grpc). Each `Status` message contains three pieces of data: error code, error message, and error details. You can find out more about this error model and how to work with it in the [API Design Guide](https://cloud.google.com/apis/design/errors).'
+        VerifyChallengeRequest_Data:
+            required:
+                - code
+            type: object
+            properties:
+                code:
+                    type: integer
+                    format: uint32
+    securitySchemes:
+        BearerAuth:
+            type: http
+            description: JWT bearer token
+            scheme: bearer
+            bearerFormat: JWT
+security:
+    - BearerAuth: []
+tags:
+    - name: ChallengesService
